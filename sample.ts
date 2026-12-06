@@ -1,4 +1,4 @@
-import type { Product, Transaction } from '../types'
+import type { Product, Transaction } from './types'
 
 export const DEFAULT_CATEGORIES = [
   'Fire Extinguishers',

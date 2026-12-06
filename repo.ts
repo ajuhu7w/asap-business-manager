@@ -1,4 +1,4 @@
-import type { Product, ProductInput, TodaySales, Transaction } from '../types'
+import type { Product, ProductInput, TodaySales, Transaction } from './types'
 
 /** Everything the screens need from storage. Two versions: Supabase (live) and in-memory sample data (demo). */
 export interface Repo {

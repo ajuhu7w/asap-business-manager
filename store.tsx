@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { PageKey, Product, ProductInput, TodaySales, Transaction } from './types'
-import type { Repo } from './data/repo'
-import { DEFAULT_CATEGORIES } from './data/sample'
+import type { Repo } from './repo'
+import { DEFAULT_CATEGORIES } from './sample'
 
 /* ---------- session (who is signed in, which business) ---------- */
 export interface SessionInfo {

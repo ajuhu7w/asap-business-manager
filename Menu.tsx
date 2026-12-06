@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { cn } from '../../lib/format'
+import { cn } from './format'
 
 interface MenuProps {
   trigger: (props: { open: boolean; toggle: () => void }) => ReactNode

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Bell, LogOut, Menu as MenuIcon, Search, Settings, UserRound } from 'lucide-react'
-import { useNav, useSession, useStore } from '../../store'
-import { PAGE_TITLES } from '../../lib/nav'
-import { Menu, MenuItem } from '../ui/Menu'
-import { ProductThumb } from '../ProductThumb'
-import { productLevel } from '../../lib/format'
+import { useNav, useSession, useStore } from './store'
+import { PAGE_TITLES } from './nav'
+import { Menu, MenuItem } from './Menu'
+import { ProductThumb } from './ProductThumb'
+import { productLevel } from './format'
 
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { page, go, search } = useNav()

@@ -1,8 +1,8 @@
 import { Construction } from 'lucide-react'
-import { Card, EmptyState, PageHeader } from '../components/ui/Card'
-import { Button } from '../components/ui/Button'
-import { NAV_ITEMS } from '../lib/nav'
-import { useNav } from '../store'
+import { Card, EmptyState, PageHeader } from './Card'
+import { Button } from './Button'
+import { NAV_ITEMS } from './nav'
+import { useNav } from './store'
 
 const NOTES: Record<string, string> = {
   pos: 'Fast checkout for walk-in customers, with receipts.',

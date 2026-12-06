@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../../lib/format'
+import { cn } from './format'
 
 type Tone = 'neutral' | 'red' | 'amber' | 'green'
 const tones: Record<Tone, string> = {

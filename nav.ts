@@ -1,5 +1,5 @@
 import { BarChart3, ClipboardList, FileText, LayoutDashboard, Package, Settings, ShoppingCart, Users, Wallet, type LucideIcon } from 'lucide-react'
-import type { PageKey } from '../types'
+import type { PageKey } from './types'
 
 export interface NavItem { key: PageKey; label: string; icon: LucideIcon }
 

@@ -1,7 +1,7 @@
-import type { Product, Transaction } from '../types'
+import type { Product, Transaction } from './types'
 import { SAMPLE_PRODUCTS, SAMPLE_TRANSACTIONS } from './sample'
 import type { Repo } from './repo'
-import { uid } from '../lib/format'
+import { uid } from './format'
 
 /** Sample data kept in memory. Used for the preview; resets on reload. */
 export function createDemoRepo(): Repo {

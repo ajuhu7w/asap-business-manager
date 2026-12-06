@@ -1,8 +1,8 @@
 import { X } from 'lucide-react'
-import { NAV_ITEMS } from '../../lib/nav'
-import { useNav } from '../../store'
-import { cn } from '../../lib/format'
-import type { PageKey } from '../../types'
+import { NAV_ITEMS } from './nav'
+import { useNav } from './store'
+import { cn } from './format'
+import type { PageKey } from './types'
 
 const activeFor = (page: PageKey): PageKey => (page === 'product-new' || page === 'product-edit' ? 'inventory' : page)
 

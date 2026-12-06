@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../../lib/format'
+import { cn } from './format'
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return <section className={cn('rounded-lg border border-line bg-white', className)}>{children}</section>

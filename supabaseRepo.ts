@@ -1,5 +1,5 @@
-import { supabase } from '../lib/supabase'
-import type { Product, ProductInput, Transaction } from '../types'
+import { supabase } from './supabase'
+import type { Product, ProductInput, Transaction } from './types'
 import { localDay, type Repo } from './repo'
 
 /* Column names in the shared ASAP database (also used by ASAP Invoicing). */

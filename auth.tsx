@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Loader2 } from 'lucide-react'
-import { DEMO, supabase } from './lib/supabase'
-import type { Repo } from './data/repo'
-import { createDemoRepo } from './data/demoRepo'
-import { createSupabaseRepo } from './data/supabaseRepo'
+import { DEMO, supabase } from './supabase'
+import type { Repo } from './repo'
+import { createDemoRepo } from './demoRepo'
+import { createSupabaseRepo } from './supabaseRepo'
 import { SessionProvider, useToast, type SessionInfo } from './store'
-import { Button } from './components/ui/Button'
-import { Field, Input } from './components/ui/Field'
+import { Button } from './Button'
+import { Field, Input } from './Field'
 
 interface Business { id: string; name: string }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { cn } from '../../lib/format'
+import { cn } from './format'
 
 interface ModalProps {
   open: boolean

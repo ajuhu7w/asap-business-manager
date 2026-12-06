@@ -1,6 +1,6 @@
 import { BellRing, Droplets, FireExtinguisher, HardHat, Lightbulb, Package, ShieldCheck, Wrench, type LucideIcon } from 'lucide-react'
-import type { Product } from '../types'
-import { cn } from '../lib/format'
+import type { Product } from './types'
+import { cn } from './format'
 
 const ICONS: Record<string, LucideIcon> = {
   'Fire Extinguishers': FireExtinguisher,

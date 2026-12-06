@@ -1,13 +1,13 @@
 import { PackagePlus } from 'lucide-react'
 import { useState } from 'react'
-import type { Product } from '../types'
-import { useNav, useStore } from '../store'
-import { Card, CardHeader, PageHeader, StatCard } from '../components/ui/Card'
-import { Badge } from '../components/ui/Badge'
-import { Button } from '../components/ui/Button'
-import { ProductThumb } from '../components/ProductThumb'
-import { ReorderLink, RestockModal } from '../components/inventory/ProductActions'
-import { formatDateTime, formatNumber, formatSRD, productLevel } from '../lib/format'
+import type { Product } from './types'
+import { useNav, useStore } from './store'
+import { Card, CardHeader, PageHeader, StatCard } from './Card'
+import { Badge } from './Badge'
+import { Button } from './Button'
+import { ProductThumb } from './ProductThumb'
+import { ReorderLink, RestockModal } from './ProductActions'
+import { formatDateTime, formatNumber, formatSRD, productLevel } from './format'
 
 export function DashboardPage() {
   const { products, recent, todaySales } = useStore()

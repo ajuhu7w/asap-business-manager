@@ -1,10 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ImagePlus, Trash2, Wand2 } from 'lucide-react'
-import { errorText, useNav, useStore, useToast } from '../store'
-import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
-import { Field, Input, MoneyInput, Select, Textarea } from '../components/ui/Field'
-import { formatNumber, formatSRD } from '../lib/format'
+import { errorText, useNav, useStore, useToast } from './store'
+import { Button } from './Button'
+import { Card } from './Card'
+import { Field, Input, MoneyInput, Select, Textarea } from './Field'
+import { formatNumber, formatSRD } from './format'
 
 const NEW_CATEGORY = '__new__'
 

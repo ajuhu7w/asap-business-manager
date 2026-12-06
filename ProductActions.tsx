@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Archive, ArchiveRestore, ExternalLink, Pencil, PackagePlus, Store } from 'lucide-react'
-import type { Product, Transaction } from '../../types'
-import { errorText, useNav, useStore, useToast } from '../../store'
-import { Modal } from '../ui/Modal'
-import { Button } from '../ui/Button'
-import { Field, Input } from '../ui/Field'
-import { ProductThumb } from '../ProductThumb'
-import { Badge } from '../ui/Badge'
-import { formatDateTime, formatNumber, formatSRD, productLevel } from '../../lib/format'
+import type { Product, Transaction } from './types'
+import { errorText, useNav, useStore, useToast } from './store'
+import { Modal } from './Modal'
+import { Button } from './Button'
+import { Field, Input } from './Field'
+import { ProductThumb } from './ProductThumb'
+import { Badge } from './Badge'
+import { formatDateTime, formatNumber, formatSRD, productLevel } from './format'
 
 export function StockBadge({ product }: { product: Product }) {
   const level = productLevel(product)
