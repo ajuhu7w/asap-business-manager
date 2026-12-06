@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Product, ProductInput, Transaction } from './types'
+import type { Business, Customer, Product, ProductInput, Transaction } from './types'
 import { localDay, type Repo } from './repo'
 
 /* Column names in the shared ASAP database (also used by ASAP Invoicing). */
@@ -66,6 +66,8 @@ async function dataUrlToBlob(dataUrl: string) {
 }
 
 export function createSupabaseRepo(orgId: string): Repo {
+  let business: Business | null = null
+
   async function uploadImage(productId: string, image: string | null): Promise<string | null | undefined> {
     if (image === null) return null
     if (!image.startsWith('data:')) return undefined // unchanged existing URL
@@ -181,6 +183,55 @@ export function createSupabaseRepo(orgId: string): Repo {
     async restock(id, quantity, note) {
       const { error } = await supabase.rpc('adjust_stock', { p_product: id, p_change: quantity, p_reason: 'restock', p_note: note || null })
       fail(error)
+    },
+  
+    async loadBusiness() {
+      const { data, error } = await supabase.from('organizations')
+        .select('name,phone,address,invoice_footer,default_language,default_tax_rate').eq('id', orgId).single()
+      fail(error)
+      business = {
+        name: data.name, phone: data.phone ?? '', address: data.address ?? '', footer: data.invoice_footer ?? '',
+        language: data.default_language === 'en' ? 'en' : 'nl', taxRate: num(data.default_tax_rate),
+      }
+      return business
+    },
+
+    async loadCustomers() {
+      const { data, error } = await supabase.from('companies')
+        .select('id,name,phone,contacts(id,name,phone)').eq('org_id', orgId).order('name')
+      fail(error)
+      return (data ?? []).map(c => ({
+        id: c.id, name: c.name, phone: c.phone ?? '',
+        contacts: ((c.contacts ?? []) as { id: string; name: string; phone: string | null }[]).map(k => ({ id: k.id, name: k.name, phone: k.phone ?? '' })),
+      })) as Customer[]
+    },
+
+    async createSale(input) {
+      const biz = business ?? await this.loadBusiness()
+      const c = input.customer
+      let companyId = c.companyId
+      if (!companyId && c.name.trim() && c.saveAsNew) {
+        const r = await supabase.from('companies').insert({ org_id: orgId, name: c.name.trim(), phone: c.phone.trim() || null }).select('id').single()
+        fail(r.error)
+        companyId = (r.data as { id: string }).id
+      }
+      const { data: id, error } = await supabase.rpc('create_invoice', { p: {
+        org_id: orgId, kind: 'receipt', currency: 'SRD', language: biz.language, issue_date: localDay(),
+        tax_rate: biz.taxRate, discount: input.discount, paid_method: input.method,
+        company_id: companyId ?? null, contact_id: companyId ? c.contactId ?? null : null,
+        client_name: c.name.trim() || null, client_phone: c.phone.trim() || null,
+        items: input.lines.map(l => ({ product_id: l.productId, description: l.name, qty: l.qty, unit_price: l.unitPrice })),
+      } })
+      fail(error)
+      const r = await supabase.from('invoices')
+        .select('id,number,subtotal,discount,tax_rate,tax_amount,total,client_name,contact_phone,created_at').eq('id', id as string).single()
+      fail(r.error)
+      const inv = r.data
+      return {
+        id: inv.id, number: inv.number, date: inv.created_at, lines: input.lines,
+        subtotal: num(inv.subtotal), discount: num(inv.discount), taxRate: num(inv.tax_rate), taxAmount: num(inv.tax_amount), total: num(inv.total),
+        method: input.method, customerName: inv.client_name ?? '', phone: c.phone.trim() || inv.contact_phone || '',
+      }
     },
   }
 }

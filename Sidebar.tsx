@@ -37,7 +37,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-white lg:flex">
         {brand}
         <div className="mt-2 flex flex-1 flex-col">{nav}</div>
-        <p className="px-6 py-4 text-xs text-ink-muted">Version 0.1 · Inventory preview</p>
+        <p className="px-6 py-4 text-xs text-ink-muted">Version 0.2 · Inventory + POS</p>
       </aside>
 
       {open && (

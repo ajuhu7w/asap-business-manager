@@ -9,3 +9,10 @@
   :focus-visible { outline: 2px solid #DC2626; outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+@media print {
+  @page { margin: 4mm; }
+  #root { display: none !important; }
+  #print-receipt { display: block !important; width: 72mm; color: #000; font: 12px/1.45 Arial, Helvetica, sans-serif; }
+  #print-receipt hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+}

@@ -13,17 +13,19 @@ interface ModalProps {
 
 export function Modal({ open, title, onClose, children, footer, variant = 'dialog' }: ModalProps) {
   const panel = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const focusable = panel.current?.querySelector<HTMLElement>('input, select, textarea, button:not([data-close])')
     focusable?.focus()
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
   const drawer = variant === 'drawer'

@@ -54,3 +54,45 @@ export interface ProductInput {
 }
 
 export interface TodaySales { amount: number; count: number }
+
+export type PayMethod = 'cash' | 'card' | 'bank' | 'other'
+
+export interface Business {
+  name: string
+  phone: string
+  address: string
+  footer: string
+  language: 'nl' | 'en'
+  taxRate: number
+}
+
+export interface Customer {
+  id: string
+  name: string
+  phone: string
+  contacts: { id: string; name: string; phone: string }[]
+}
+
+export interface SaleLine { productId: string; name: string; qty: number; unitPrice: number }
+
+export interface SaleInput {
+  lines: SaleLine[]
+  discount: number
+  method: PayMethod
+  customer: { companyId?: string; contactId?: string; name: string; phone: string; saveAsNew: boolean }
+}
+
+export interface SaleResult {
+  id: string
+  number: string
+  date: string
+  lines: SaleLine[]
+  subtotal: number
+  discount: number
+  taxRate: number
+  taxAmount: number
+  total: number
+  method: PayMethod
+  customerName: string
+  phone: string
+}

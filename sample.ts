@@ -53,3 +53,13 @@ export const SAMPLE_TRANSACTIONS: Transaction[] = [
   tx('sale', 'p2', 5, 1050, daysAgo(3, 10, 20), 'Sale #1045', 'Lelydorp Bakery'),
   tx('restock', 'p7', 30, 660, daysAgo(4, 9, 0), 'Purchase from Gauge Co.'),
 ]
+
+export const SAMPLE_BUSINESS = {
+  name: 'FireSafety (demo)', phone: '+597 000 0000', address: 'Paramaribo', footer: '', language: 'nl' as const, taxRate: 0,
+}
+
+export const SAMPLE_CUSTOMERS = [
+  { id: 'c1', name: 'Suralco Office Park', phone: '', contacts: [{ id: 'k1', name: 'R. Jairam', phone: '+597 8000001' }] },
+  { id: 'c2', name: 'Hotel Torarica', phone: '+597 8000002', contacts: [] },
+  { id: 'c3', name: 'Bakkerij De Vries', phone: '', contacts: [] },
+]

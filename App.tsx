@@ -9,6 +9,7 @@ import { DashboardPage } from './Dashboard'
 import { InventoryPage } from './Inventory'
 import { ProductFormPage } from './ProductForm'
 import { ComingSoonPage } from './ComingSoon'
+import { PosPage } from './Pos'
 
 function Screen() {
   const { page, editingId } = useNav()
@@ -23,6 +24,7 @@ function Screen() {
   )
   switch (page) {
     case 'dashboard': return <DashboardPage />
+    case 'pos': return <PosPage />
     case 'inventory': return <InventoryPage />
     case 'product-new': return <ProductFormPage key="new" />
     case 'product-edit': return <ProductFormPage key={editingId ?? 'edit'} />

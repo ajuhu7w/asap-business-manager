@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { PageKey, Product, ProductInput, TodaySales, Transaction } from './types'
+import type { Business, Customer, PageKey, Product, ProductInput, SaleInput, SaleResult, TodaySales, Transaction } from './types'
 import type { Repo } from './repo'
 import { DEFAULT_CATEGORIES } from './sample'
 
@@ -27,6 +27,9 @@ interface StoreValue {
   recent: Transaction[]
   todaySales: TodaySales
   categories: string[]
+  business: Business | null
+  customers: Customer[]
+  completeSale: (input: SaleInput) => Promise<SaleResult>
   reload: () => Promise<void>
   loadHistory: (productId: string) => Promise<Transaction[]>
   addProduct: (input: ProductInput, initialStock: number) => Promise<void>
@@ -43,11 +46,13 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
   const [products, setProducts] = useState<Product[]>([])
   const [recent, setRecent] = useState<Transaction[]>([])
   const [todaySales, setTodaySales] = useState<TodaySales>({ amount: 0, count: 0 })
+  const [business, setBusiness] = useState<Business | null>(null)
+  const [customers, setCustomers] = useState<Customer[]>([])
 
   const reload = useCallback(async () => {
     try {
-      const [p, r, t] = await Promise.all([repo.loadProducts(), repo.loadRecent(7), repo.loadTodaySales()])
-      setProducts(p); setRecent(r); setTodaySales(t); setLoadError(null)
+      const [p, r, t, b, c] = await Promise.all([repo.loadProducts(), repo.loadRecent(7), repo.loadTodaySales(), repo.loadBusiness(), repo.loadCustomers()])
+      setProducts(p); setRecent(r); setTodaySales(t); setBusiness(b); setCustomers(c); setLoadError(null)
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -64,7 +69,8 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
   }, [products])
 
   const value = useMemo<StoreValue>(() => ({
-    loading, loadError, products, recent, todaySales, categories, reload,
+    loading, loadError, products, recent, todaySales, categories, business, customers, reload,
+    completeSale: async input => { const res = await repo.createSale(input); await reload(); return res },
     loadHistory: id => repo.loadHistory(id),
     addProduct: async (input, initialStock) => { await repo.createProduct(input, initialStock); await reload() },
     updateProduct: async (id, input) => { await repo.updateProduct(id, input); await reload() },
@@ -73,7 +79,7 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
       setProducts(ps => ps.map(p => (p.id === id ? { ...p, status } : p)))
       try { await repo.setStatus(id, status) } finally { await reload() }
     },
-  }), [loading, loadError, products, recent, todaySales, categories, reload, repo])
+  }), [loading, loadError, products, recent, todaySales, categories, business, customers, reload, repo])
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }
@@ -87,7 +93,10 @@ export function useStore() {
 export const errorText = (e: unknown) => {
   const m = e instanceof Error ? e.message : String(e)
   if (/failed to fetch|network/i.test(m)) return 'No connection. Check your internet and try again.'
+  const short = m.match(/INSUFFICIENT_STOCK\|([^|]+)\|([\d.]+)/)
+  if (short) return `Not enough stock for ${short[1]}: only ${Number(short[2])} left.`
   if (/INSUFFICIENT_STOCK|NEGATIVE_STOCK/.test(m)) return 'Stock cannot go below 0.'
+  if (/NO_ITEMS/.test(m)) return 'Add at least one product.'
   if (/NOT_ALLOWED|permission|row-level security/i.test(m)) return 'You are not allowed to do this.'
   if (/supplier_url/i.test(m)) return 'The order link must start with http:// or https://'
   return m
