@@ -4,7 +4,8 @@ import { useNav } from './store'
 import { cn } from './format'
 import type { PageKey } from './types'
 
-const activeFor = (page: PageKey): PageKey => (page === 'product-new' || page === 'product-edit' ? 'inventory' : page)
+const activeFor = (page: PageKey): PageKey =>
+  page === 'product-new' || page === 'product-edit' ? 'inventory' : page === 'invoice-new' || page === 'invoice-view' ? 'invoices' : page
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { page, go } = useNav()
@@ -37,7 +38,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-white lg:flex">
         {brand}
         <div className="mt-2 flex flex-1 flex-col">{nav}</div>
-        <p className="px-6 py-4 text-xs text-ink-muted">Version 0.2 · Inventory + POS</p>
+        <p className="px-6 py-4 text-xs text-ink-muted">Version 0.3</p>
       </aside>
 
       {open && (

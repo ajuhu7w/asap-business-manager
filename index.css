@@ -13,6 +13,8 @@
 @media print {
   @page { margin: 4mm; }
   #root { display: none !important; }
+  #print-invoice { display: block !important; }
+  #print-invoice .invoice-paper { min-width: 0; padding: 0; }
   #print-receipt { display: block !important; width: 72mm; color: #000; font: 12px/1.45 Arial, Helvetica, sans-serif; }
   #print-receipt hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
 }

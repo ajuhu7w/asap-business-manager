@@ -10,6 +10,11 @@ import { InventoryPage } from './Inventory'
 import { ProductFormPage } from './ProductForm'
 import { ComingSoonPage } from './ComingSoon'
 import { PosPage } from './Pos'
+import { CustomersPage } from './Customers'
+import { SettingsPage } from './Settings'
+import { InvoicesPage } from './Invoices'
+import { InvoiceFormPage } from './InvoiceForm'
+import { InvoiceViewPage } from './InvoiceView'
 
 function Screen() {
   const { page, editingId } = useNav()
@@ -26,6 +31,11 @@ function Screen() {
     case 'dashboard': return <DashboardPage />
     case 'pos': return <PosPage />
     case 'inventory': return <InventoryPage />
+    case 'customers': return <CustomersPage />
+    case 'settings': return <SettingsPage />
+    case 'invoices': return <InvoicesPage />
+    case 'invoice-new': return <InvoiceFormPage key={editingId ?? 'new'} />
+    case 'invoice-view': return <InvoiceViewPage key={editingId ?? 'view'} />
     case 'product-new': return <ProductFormPage key="new" />
     case 'product-edit': return <ProductFormPage key={editingId ?? 'edit'} />
     default: return <ComingSoonPage />

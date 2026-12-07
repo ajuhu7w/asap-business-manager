@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Archive, ArchiveRestore, ExternalLink, Pencil, PackagePlus, Store } from 'lucide-react'
+import { Archive, ArchiveRestore, ExternalLink, PackageMinus, Pencil, PackagePlus, Store, Trash2 } from 'lucide-react'
 import type { Product, Transaction } from './types'
 import { errorText, useNav, useStore, useToast } from './store'
 import { Modal } from './Modal'
 import { Button } from './Button'
-import { Field, Input } from './Field'
+import { Field, Input, Select } from './Field'
 import { ProductThumb } from './ProductThumb'
 import { Badge } from './Badge'
 import { formatDateTime, formatNumber, formatSRD, productLevel } from './format'
@@ -105,14 +105,101 @@ export function ArchiveModal({ product, onClose }: { product: Product | null; on
   )
 }
 
+const REMOVE_REASONS = ['Damaged', 'Expired', 'Lost or stolen', 'Used by the business', 'Returned to supplier', 'Stock count correction', 'Other']
+
+export function RemoveStockModal({ product, onClose }: { product: Product | null; onClose: () => void }) {
+  const { removeStock } = useStore()
+  const notify = useToast()
+  const [qty, setQty] = useState('')
+  const [reason, setReason] = useState(REMOVE_REASONS[0])
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const close = () => { setQty(''); setReason(REMOVE_REASONS[0]); setNote(''); setError(''); onClose() }
+  const save = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!product || busy) return
+    const n = Number(qty)
+    if (!Number.isFinite(n) || n <= 0) { setError('Enter a quantity above 0.'); return }
+    if (n > product.stock) { setError(`You only have ${formatNumber(product.stock)} in stock.`); return }
+    if (reason === 'Other' && !note.trim()) { setError('Write a short reason in the note.'); return }
+    setBusy(true)
+    try {
+      await removeStock(product.id, n, note.trim() ? `${reason}: ${note.trim()}` : reason)
+      notify(`Removed ${formatNumber(n)} from ${product.name}`)
+      close()
+    } catch (err) { notify(errorText(err), 'error') } finally { setBusy(false) }
+  }
+
+  return (
+    <Modal open={!!product} title="Remove stock" onClose={close}
+      footer={<><Button onClick={close}>Cancel</Button><Button variant="primary" disabled={busy} onClick={() => save()}>{busy ? 'Saving…' : 'Remove stock'}</Button></>}>
+      {product && (
+        <form onSubmit={save} className="flex flex-col gap-4">
+          <div className="flex items-center gap-3 rounded-lg bg-canvas p-3">
+            <ProductThumb product={product} size={40} />
+            <div className="min-w-0">
+              <p className="truncate font-medium">{product.name}</p>
+              <p className="text-sm text-ink-muted">Current stock: <b className="text-ink">{formatNumber(product.stock)}</b></p>
+            </div>
+          </div>
+          <Field label="Quantity to remove" htmlFor="remove-qty" error={error}
+            hint={qty && Number(qty) > 0 && Number(qty) <= product.stock ? `Stock after: ${formatNumber(product.stock - Number(qty))}` : undefined}>
+            <Input id="remove-qty" type="number" inputMode="numeric" min="1" value={qty} invalid={!!error}
+              onChange={e => { setQty(e.target.value); setError('') }} />
+          </Field>
+          <Field label="Reason" htmlFor="remove-reason">
+            <Select id="remove-reason" value={reason} onChange={e => { setReason(e.target.value); setError('') }}>
+              {REMOVE_REASONS.map(r => <option key={r}>{r}</option>)}
+            </Select>
+          </Field>
+          <Field label={reason === 'Other' ? 'Note' : 'Note (optional)'} htmlFor="remove-note" hint="Saved in the stock history with your name and the date.">
+            <Input id="remove-note" value={note} onChange={e => { setNote(e.target.value); setError('') }} />
+          </Field>
+          <button type="submit" hidden />
+        </form>
+      )}
+    </Modal>
+  )
+}
+
+export function DeleteProductModal({ product, onClose, onDone }: { product: Product | null; onClose: () => void; onDone?: () => void }) {
+  const { deleteProduct } = useStore()
+  const notify = useToast()
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    if (!product || busy) return
+    setBusy(true)
+    try {
+      const result = await deleteProduct(product.id)
+      notify(result === 'deleted' ? `${product.name} deleted` : `${product.name} has sales or stock history, so it was archived instead`)
+      onClose(); onDone?.()
+    } catch (err) { notify(errorText(err), 'error') } finally { setBusy(false) }
+  }
+  return (
+    <Modal open={!!product} title="Delete product" onClose={onClose}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={busy} onClick={run}>{busy ? 'Deleting…' : 'Delete'}</Button></>}>
+      {product && (
+        <div className="space-y-3 text-sm leading-relaxed">
+          <p>Delete <b>{product.name}</b>?</p>
+          <p className="text-ink-muted">If it was never sold, bought or moved in stock, it is removed for good. If it has any history, it is <b className="text-ink">archived</b> instead, so your invoices and stock records stay complete.</p>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
 interface DetailsProps {
   product: Product | null
   onClose: () => void
   onRestock: (p: Product) => void
   onArchive: (p: Product) => void
+  onRemoveStock: (p: Product) => void
+  onDelete: (p: Product) => void
 }
 
-export function ProductDetails({ product, onClose, onRestock, onArchive }: DetailsProps) {
+export function ProductDetails({ product, onClose, onRestock, onArchive, onRemoveStock, onDelete }: DetailsProps) {
   const { loadHistory, setStatus } = useStore()
   const { go } = useNav()
   const notify = useToast()
@@ -135,11 +222,13 @@ export function ProductDetails({ product, onClose, onRestock, onArchive }: Detai
     <Modal open variant="drawer" title="Product details" onClose={onClose}
       footer={
         <div className="flex w-full flex-wrap justify-end gap-2">
+          <Button icon={<Trash2 size={16} />} variant="danger" onClick={() => onDelete(product)}>Delete</Button>
           {archived
             ? <Button icon={<ArchiveRestore size={16} />} onClick={() => setStatus(product.id, 'active').then(() => notify(`${product.name} restored`), err => notify(errorText(err), 'error'))}>Restore</Button>
             : <Button icon={<Archive size={16} />} variant="danger" onClick={() => onArchive(product)}>Archive</Button>}
           <Button icon={<Pencil size={16} />} onClick={() => { onClose(); go('product-edit', { editingId: product.id }) }}>Edit</Button>
- {!archived && product.trackStock && <Button variant="primary" icon={<PackagePlus size={16} />} onClick={() => onRestock(product)}>Restock</Button>}
+          {!archived && product.trackStock && product.stock > 0 && <Button icon={<PackageMinus size={16} />} onClick={() => onRemoveStock(product)}>Remove stock</Button>}
+          {!archived && product.trackStock && <Button variant="primary" icon={<PackagePlus size={16} />} onClick={() => onRestock(product)}>Restock</Button>}
         </div>
       }>
       <div className="flex items-start gap-4">
@@ -170,8 +259,11 @@ export function ProductDetails({ product, onClose, onRestock, onArchive }: Detai
         {[
           ['In stock', product.trackStock ? formatNumber(product.stock) : 'Not tracked'],
           ['Minimum stock', formatNumber(product.minStock)],
+          ['SKU', product.sku || '—'],
+          ['Date added', new Date(product.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })],
           ['Selling price', formatSRD(product.sellingPrice)],
           ['Cost price', formatSRD(product.costPrice)],
+          ...(product.priceUsd != null || product.priceEur != null ? [['Other prices', [product.priceUsd != null && `USD ${product.priceUsd.toFixed(2)}`, product.priceEur != null && `EUR ${product.priceEur.toFixed(2)}`].filter(Boolean).join(' · ')]] : []),
           ['Margin', `${formatSRD(margin)} (${marginPct}%)`],
           ['Stock value (cost)', formatSRD(product.stock * product.costPrice)],
         ].map(([k, v]) => (
@@ -192,7 +284,7 @@ export function ProductDetails({ product, onClose, onRestock, onArchive }: Detai
               <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                 <span className="min-w-0">
                   <span className="block truncate">{t.reference}</span>
-                  <span className="block text-xs text-ink-muted">{formatDateTime(t.date)}</span>
+                  <span className="block text-xs text-ink-muted">{formatDateTime(t.date)}{t.by ? ` · ${t.by}` : ''}</span>
                 </span>
                 <span className={t.change < 0 ? 'font-medium text-ink' : 'font-medium text-emerald-700'}>
                   {t.change < 0 ? '−' : '+'}{formatNumber(t.quantity)}

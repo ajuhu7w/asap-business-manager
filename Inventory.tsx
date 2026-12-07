@@ -1,23 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Archive, ArchiveRestore, Eye, PackagePlus, PackageSearch, Pencil, Plus, Search } from 'lucide-react'
+import { Archive, ArchiveRestore, ArrowDownWideNarrow, ArrowUpNarrowWide, Eye, PackagePlus, PackageSearch, Pencil, Plus, Search } from 'lucide-react'
 import type { Product } from './types'
 import { errorText, useNav, useStore, useToast } from './store'
 import { Button, IconButton } from './Button'
 import { Card, EmptyState, PageHeader } from './Card'
 import { Select } from './Field'
 import { ProductThumb } from './ProductThumb'
-import { ArchiveModal, ProductDetails, RestockModal, StockBadge } from './ProductActions'
+import { ArchiveModal, DeleteProductModal, ProductDetails, RemoveStockModal, RestockModal, StockBadge } from './ProductActions'
 import { cn, formatNumber, formatSRD, productLevel } from './format'
 
-type SortKey = 'name-asc' | 'name-desc' | 'stock-asc' | 'stock-desc' | 'price-desc' | 'newest'
+type SortKey = 'name' | 'sku' | 'category' | 'price' | 'stock' | 'created'
 const SORTS: { key: SortKey; label: string }[] = [
-  { key: 'name-asc', label: 'Name A–Z' },
-  { key: 'name-desc', label: 'Name Z–A' },
-  { key: 'stock-asc', label: 'Stock: low to high' },
-  { key: 'stock-desc', label: 'Stock: high to low' },
-  { key: 'price-desc', label: 'Price: high to low' },
-  { key: 'newest', label: 'Newest first' },
+  { key: 'name', label: 'Name' },
+  { key: 'sku', label: 'SKU' },
+  { key: 'category', label: 'Category' },
+  { key: 'price', label: 'Selling price' },
+  { key: 'stock', label: 'Quantity' },
+  { key: 'created', label: 'Date added' },
 ]
+const text = (a: string, b: string) => (a || '\uffff').localeCompare(b || '\uffff', undefined, { numeric: true, sensitivity: 'base' })
 
 export function InventoryPage() {
   const { products, categories, setStatus } = useStore()
@@ -25,7 +26,10 @@ export function InventoryPage() {
   const notify = useToast()
   const [search, setSearch] = useState(globalSearch)
   const [category, setCategory] = useState('all')
-  const [sort, setSort] = useState<SortKey>('name-asc')
+  const [sort, setSort] = useState<SortKey>('name')
+  const [dir, setDir] = useState<'asc' | 'desc'>('asc')
+  const [removing, setRemoving] = useState<Product | null>(null)
+  const [deleting, setDeleting] = useState<Product | null>(null)
   const [view, setView] = useState<'active' | 'archived'>('active')
   const [detailsId, setDetailsId] = useState<string | null>(null)
   const [restocking, setRestocking] = useState<Product | null>(null)
@@ -51,15 +55,16 @@ export function InventoryPage() {
       (category === 'all' || p.category === category) &&
       (!q || [p.name, p.sku, p.category, p.description].some(v => v.toLowerCase().includes(q))))
     const by: Record<SortKey, (a: Product, b: Product) => number> = {
-      'name-asc': (a, b) => a.name.localeCompare(b.name),
-      'name-desc': (a, b) => b.name.localeCompare(a.name),
-      'stock-asc': (a, b) => a.stock - b.stock,
-      'stock-desc': (a, b) => b.stock - a.stock,
-      'price-desc': (a, b) => b.sellingPrice - a.sellingPrice,
-      newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
+      name: (a, b) => text(a.name, b.name),
+      sku: (a, b) => text(a.sku, b.sku),
+      category: (a, b) => text(a.category, b.category) || text(a.name, b.name),
+      price: (a, b) => a.sellingPrice - b.sellingPrice,
+      stock: (a, b) => a.stock - b.stock,
+      created: (a, b) => a.createdAt.localeCompare(b.createdAt),
     }
-    return [...rows].sort(by[sort])
-  }, [products, view, category, search, sort])
+    const sign = dir === 'asc' ? 1 : -1
+    return [...rows].sort((a, b) => sign * by[sort](a, b))
+  }, [products, view, category, search, sort, dir])
 
   const details = products.find(p => p.id === detailsId) ?? null
   const usedCategories = categories.filter(c => products.some(p => p.category === c))
@@ -90,10 +95,10 @@ export function InventoryPage() {
             <label htmlFor="inv-search" className="sr-only">Search products</label>
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden />
             <input id="inv-search" type="search" value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="Search by name, SKU or category"
+              placeholder="Search by name, SKU, category or description"
               className="h-10 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[15px] placeholder:text-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" />
           </div>
-          <div className="grid grid-cols-2 gap-3 md:flex">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:flex">
             <div>
               <label htmlFor="inv-cat" className="sr-only">Category</label>
               <Select id="inv-cat" value={category} onChange={e => setCategory(e.target.value)} className="md:w-48">
@@ -103,9 +108,15 @@ export function InventoryPage() {
             </div>
             <div>
               <label htmlFor="inv-sort" className="sr-only">Sort</label>
-              <Select id="inv-sort" value={sort} onChange={e => setSort(e.target.value as SortKey)} className="md:w-44">
-                {SORTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-              </Select>
+              <div className="flex gap-2">
+                <Select id="inv-sort" value={sort} onChange={e => setSort(e.target.value as SortKey)} className="min-w-0 flex-1 md:w-44 md:flex-none">
+                  {SORTS.map(s => <option key={s.key} value={s.key}>Sort: {s.label}</option>)}
+                </Select>
+                <IconButton label={dir === 'asc' ? 'Ascending (click for descending)' : 'Descending (click for ascending)'}
+                  className="h-10 w-10 shrink-0 border border-line bg-white" onClick={() => setDir(d => (d === 'asc' ? 'desc' : 'asc'))}>
+                  {dir === 'asc' ? <ArrowUpNarrowWide size={17} /> : <ArrowDownWideNarrow size={17} />}
+                </IconButton>
+              </div>
             </div>
           </div>
         </div>
@@ -208,8 +219,10 @@ export function InventoryPage() {
       </Card>
 
       <ProductDetails product={details} onClose={() => setDetailsId(null)}
-        onRestock={p => setRestocking(p)} onArchive={p => setArchiving(p)} />
+        onRestock={p => setRestocking(p)} onArchive={p => setArchiving(p)} onRemoveStock={setRemoving} onDelete={setDeleting} />
       <RestockModal product={restocking} onClose={() => setRestocking(null)} />
+      <RemoveStockModal product={removing} onClose={() => setRemoving(null)} />
+      <DeleteProductModal product={deleting} onClose={() => setDeleting(null)} onDone={() => setDetailsId(null)} />
       <ArchiveModal product={archiving} onClose={() => { if (archiving && detailsId === archiving.id) setDetailsId(null); setArchiving(null) }} />
     </>
   )

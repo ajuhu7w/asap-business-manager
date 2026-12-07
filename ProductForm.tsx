@@ -42,7 +42,7 @@ function resizeImage(file: File): Promise<string> {
 }
 
 export function ProductFormPage() {
-  const { products, categories, addProduct, updateProduct } = useStore()
+  const { products, categories, addProduct, updateProduct, currency } = useStore()
   const { go, editingId } = useNav()
   const notify = useToast()
   const editing = products.find(p => p.id === editingId) ?? null
@@ -57,6 +57,8 @@ export function ProductFormPage() {
     image: editing?.image ?? null as string | null,
     costPrice: editing ? String(editing.costPrice) : '',
     sellingPrice: editing ? String(editing.sellingPrice) : '',
+    priceUsd: editing?.priceUsd != null ? String(editing.priceUsd) : '',
+    priceEur: editing?.priceEur != null ? String(editing.priceEur) : '',
     stock: editing ? String(editing.stock) : '0',
     minStock: editing ? String(editing.minStock) : '5',
     supplierName: editing?.supplierName ?? '',
@@ -97,6 +99,8 @@ export function ProductFormPage() {
     if (!category) next.category = form.category === NEW_CATEGORY ? 'Type the new category name.' : 'Choose a category.'
     if (form.sellingPrice === '' || price < 0) next.sellingPrice = 'Enter the selling price.'
     if (form.costPrice !== '' && cost < 0) next.costPrice = 'Cost price cannot be negative.'
+    if (form.priceUsd !== '' && Number(form.priceUsd) < 0) next.priceUsd = 'Price cannot be negative.'
+    if (form.priceEur !== '' && Number(form.priceEur) < 0) next.priceEur = 'Price cannot be negative.'
     if (!editing && (form.stock === '' || Number(form.stock) < 0)) next.stock = 'Enter 0 or more.'
     if (form.minStock === '' || Number(form.minStock) < 0) next.minStock = 'Enter 0 or more.'
     let supplierUrl = form.supplierUrl.trim()
@@ -109,7 +113,8 @@ export function ProductFormPage() {
     }
     const data = {
       name: form.name.trim(), sku: form.sku.trim().toUpperCase(), category, description: form.description.trim(),
-      image: form.image, costPrice: cost, sellingPrice: price, minStock: Number(form.minStock),
+      image: form.image, costPrice: cost, sellingPrice: price,
+      priceUsd: form.priceUsd === '' ? null : Number(form.priceUsd), priceEur: form.priceEur === '' ? null : Number(form.priceEur), minStock: Number(form.minStock),
       supplierName: form.supplierName.trim(), supplierUrl,
     }
     setSaving(true)
@@ -194,6 +199,16 @@ export function ProductFormPage() {
             </Field>
             <Field label="Selling price" htmlFor="f-sellingPrice" error={errors.sellingPrice}>
               <MoneyInput id="f-sellingPrice" value={form.sellingPrice} onChange={e => set('sellingPrice', e.target.value)} placeholder="0.00" invalid={!!errors.sellingPrice} />
+            </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Price in USD (optional)" htmlFor="f-priceUsd" error={errors.priceUsd}
+              hint={form.priceUsd === '' && price > 0 && currency?.usd ? `Empty = converted at today's rate (≈ USD ${(price / currency.usd).toFixed(2)})` : undefined}>
+              <MoneyInput id="f-priceUsd" prefix="USD" value={form.priceUsd} onChange={e => set('priceUsd', e.target.value)} placeholder="0.00" invalid={!!errors.priceUsd} />
+            </Field>
+            <Field label="Price in EUR (optional)" htmlFor="f-priceEur" error={errors.priceEur}
+              hint={form.priceEur === '' && price > 0 && currency?.eur ? `Empty = converted at today's rate (≈ EUR ${(price / currency.eur).toFixed(2)})` : undefined}>
+              <MoneyInput id="f-priceEur" prefix="EUR" value={form.priceEur} onChange={e => set('priceEur', e.target.value)} placeholder="0.00" invalid={!!errors.priceEur} />
             </Field>
           </div>
           {price > 0 && form.costPrice !== '' && (

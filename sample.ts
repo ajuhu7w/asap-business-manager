@@ -1,4 +1,4 @@
-import type { Product, Transaction } from './types'
+import type { Customer, Product, Transaction } from './types'
 
 export const DEFAULT_CATEGORIES = [
   'Fire Extinguishers',
@@ -21,7 +21,7 @@ const p = (
   id: string, name: string, sku: string, category: string, description: string,
   costPrice: number, sellingPrice: number, stock: number, minStock: number, age: number,
   supplierName = '', supplierUrl = '',
-): Product => ({ id, name, sku, category, description, image: null, costPrice, sellingPrice, stock, minStock, trackStock: true, supplierName, supplierUrl, status: 'active', createdAt: daysAgo(age) })
+): Product => ({ id, name, sku, category, description, image: null, costPrice, sellingPrice, priceUsd: null, priceEur: null, stock, minStock, trackStock: true, supplierName, supplierUrl, status: 'active', createdAt: daysAgo(age) })
 
 export const SAMPLE_PRODUCTS: Product[] = [
   p('p1', 'ABC Powder Extinguisher 6 kg', 'EXT-ABC-6', 'Fire Extinguishers', 'Multi-purpose dry powder for class A, B and C fires. Wall bracket included.', 310, 450, 24, 10, 120),
@@ -56,10 +56,16 @@ export const SAMPLE_TRANSACTIONS: Transaction[] = [
 
 export const SAMPLE_BUSINESS = {
   name: 'FireSafety (demo)', phone: '+597 000 0000', address: 'Paramaribo', footer: '', language: 'nl' as const, taxRate: 0,
+  email: 'info@example.sr', kkf: '00000', vatNumber: '', bankDetails: 'DSB 000.000.000', logo: null, dueDays: 30,
 }
 
-export const SAMPLE_CUSTOMERS = [
-  { id: 'c1', name: 'Suralco Office Park', phone: '', contacts: [{ id: 'k1', name: 'R. Jairam', phone: '+597 8000001' }] },
-  { id: 'c2', name: 'Hotel Torarica', phone: '+597 8000002', contacts: [] },
-  { id: 'c3', name: 'Bakkerij De Vries', phone: '', contacts: [] },
+const k = (id: string, firstName: string, lastName: string, position: string, phone: string, email = '') =>
+  ({ id, firstName, lastName, name: `${firstName} ${lastName}`.trim(), position, phone, email })
+
+export const SAMPLE_CUSTOMERS: Customer[] = [
+  { id: 'c1', kind: 'company', name: 'Suralco Office Park', address: 'Paranam', phone: '+597 400100', email: 'facilities@example.sr', registrationNo: '12345', taxId: '', contacts: [
+    k('k1', 'Ravi', 'Jairam', 'Facility manager', '+597 8000001', 'ravi@example.sr'), k('k2', 'Anita', 'Sewdien', 'Purchasing', '+597 8000003')] },
+  { id: 'c2', kind: 'company', name: 'Hotel Torarica', address: 'Mr. L.J. Rietbergplein 1, Paramaribo', phone: '+597 8000002', email: '', registrationNo: '', taxId: '', contacts: [] },
+  { id: 'c3', kind: 'company', name: 'Bakkerij De Vries', address: 'Kernkampweg 12', phone: '', email: '', registrationNo: '', taxId: '', contacts: [k('k3', 'Jan', 'de Vries', 'Owner', '+597 8000004')] },
+  { id: 'c4', kind: 'person', name: 'Shanti Ramdin', address: 'Lelydorp', phone: '+597 8000005', email: '', registrationNo: '', taxId: '', contacts: [] },
 ]

@@ -40,7 +40,7 @@ export function PosPage() {
     const q = search.trim().toLowerCase()
     return sellable
       .filter(p => category === 'all' || p.category === category)
-      .filter(p => !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q))
+      .filter(p => !q || [p.name, p.sku, p.description].some(v => v.toLowerCase().includes(q)))
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [sellable, search, category])
 
@@ -86,10 +86,13 @@ export function PosPage() {
     if (method === 'cash' && received !== '' && receivedNum < total) { notify('Amount received is less than the total.', 'error'); return }
     setBusy(true)
     try {
+      // don't create a duplicate customer: reuse one with exactly the same name
+      const same = !customer.companyId && customer.name.trim()
+        ? customers.find(c => c.name.trim().toLowerCase() === customer.name.trim().toLowerCase()) : undefined
       const sale = await completeSale({
         lines: cart.map(l => ({ productId: l.product.id, name: l.product.name, qty: l.qty, unitPrice: l.product.sellingPrice })),
         discount: disc, method,
-        customer: { ...customer, name: customer.name.trim(), phone: customer.phone.trim() },
+        customer: { ...customer, companyId: customer.companyId ?? same?.id, name: customer.name.trim(), phone: customer.phone.trim(), saveAsNew: customer.saveAsNew && !same },
       })
       setDone({ sale, change: Math.max(change, 0) })
       setCartOpen(false)
@@ -148,6 +151,7 @@ export function PosPage() {
                       {qty > 0 && <span className="absolute right-2 top-2 rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white">{qty}</span>}
                       <ProductThumb product={p} size={44} />
                       <span className="mt-2 line-clamp-2 text-sm font-medium leading-snug">{p.name}</span>
+                      {p.description && <span className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{p.description}</span>}
                       <span className="mt-auto pt-2 text-[15px] font-semibold">{formatSRD(p.sellingPrice)}</span>
                       <span className={cn('text-xs', p.trackStock && p.stock <= p.minStock ? 'text-brand' : 'text-ink-muted')}>
                         {!p.trackStock ? 'Service' : p.stock <= 0 ? 'Out of stock' : `${formatNumber(p.stock)} in stock`}
@@ -293,7 +297,9 @@ function CustomerPicker({ customers, value, onChange }: { customers: Customer[];
   const [focused, setFocused] = useState(false)
   const selected = value.companyId ? customers.find(c => c.id === value.companyId) : undefined
   const q = value.name.trim().toLowerCase()
-  const matches = !selected && q ? customers.filter(c => c.name.toLowerCase().includes(q) || c.contacts.some(k => k.name.toLowerCase().includes(q))).slice(0, 5) : []
+  const qd = q.replace(/\D/g, '')
+  const matches = !selected && q ? customers.filter(c => c.name.toLowerCase().includes(q) || c.contacts.some(k => k.name.toLowerCase().includes(q))
+    || (qd.length >= 3 && [c.phone, ...c.contacts.map(k => k.phone)].some(ph => ph.replace(/\D/g, '').includes(qd)))).slice(0, 5) : []
 
   const pick = (c: Customer) => {
     const contact = c.contacts.find(k => k.phone) ?? c.contacts[0]
@@ -311,7 +317,7 @@ function CustomerPicker({ customers, value, onChange }: { customers: Customer[];
           </div>
         ) : (
           <div className="relative">
-            <Input id="pos-customer" value={value.name} placeholder="Walk-in, or type a name" autoComplete="off"
+            <Input id="pos-customer" value={value.name} placeholder="Walk-in, or type a name or phone" autoComplete="off"
               onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)}
               onChange={e => onChange({ ...value, name: e.target.value })} />
             {focused && matches.length > 0 && (

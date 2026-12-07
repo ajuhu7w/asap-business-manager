@@ -19,4 +19,5 @@ export const PAGE_TITLES: Record<PageKey, string> = {
   dashboard: 'Dashboard', pos: 'POS', inventory: 'Inventory', orders: 'Orders', customers: 'Customers',
   invoices: 'Invoices', expenses: 'Expenses', reports: 'Reports', settings: 'Settings',
   'product-new': 'Add Product', 'product-edit': 'Edit Product',
+  'invoice-new': 'New Invoice', 'invoice-view': 'Invoice',
 }
